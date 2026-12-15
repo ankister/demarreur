@@ -16,7 +16,7 @@ NOM="demarreur-$VERSION-fedora-$ARCH"
 T=$(mktemp -d)
 mkdir -p "$T/$NOM/data"
 install -m755 "$BIN" "$T/$NOM/demarreur"
-cp installer.sh desinstaller.sh LISEZMOI.md "$T/$NOM/"
+cp installer.sh desinstaller.sh README.md "$T/$NOM/"
 cp data/fr.antoine.Demarreur.svg data/fr.antoine.Demarreur.desktop "$T/$NOM/data/"
 tar -C "$T" -czf "dist/$NOM.tar.gz" "$NOM"
 
