@@ -24,6 +24,32 @@ Pour les modes Réduit, Agrandi ou Plein écran : cliquer sur **Installer** dans
 puis fermer la session et se reconnecter une fois (GNOME ne charge les nouvelles extensions
 qu'à l'ouverture de session sous Wayland).
 
+## Mises à jour
+
+À chaque ouverture, Démarreur regarde sur GitHub (dépôt `ankister/demarreur`) s'il existe une
+étiquette de version plus récente que la sienne (`vX.Y.Z`). Si oui, un bandeau propose
+**Mettre à jour** : les sources de cette version sont téléchargées, compilées sur l'ordinateur
+(il faut donc `cargo` et les paquets de développement installés par `installer.sh`) puis
+installées dans `~/.local/bin`. Il suffit ensuite de redémarrer l'application.
+La recherche peut aussi être lancée à la main depuis le menu (☰ › Rechercher les mises à jour).
+
+- Dossier de travail et journal : `~/.cache/demarreur/mise-a-jour/` (`journal.txt` en cas d'échec).
+- La compilation y est gardée : les mises à jour suivantes sont plus rapides.
+- Sans réseau ou si GitHub ne répond pas, rien ne s'affiche (sauf recherche manuelle).
+
+### Publier une nouvelle version
+
+1. Changer `version` dans `Cargo.toml` (par exemple `1.2.0`) et lancer `cargo build`
+   pour mettre `Cargo.lock` à jour, puis committer sur `main`.
+2. Créer l'étiquette correspondante et la pousser :
+   ```bash
+   git tag v1.2.0 && git push origin v1.2.0
+   ```
+   (ou créer une « Release » `v1.2.0` sur GitHub, qui crée l'étiquette).
+
+L'étiquette doit être exactement de la forme `vX.Y.Z` (les pré-versions comme `v1.2.0-rc1`
+sont ignorées) et plus grande que la version du programme installé.
+
 ## Désinstallation
 
 ```bash
