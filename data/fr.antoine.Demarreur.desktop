@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Démarreur
+Comment=Choisir les applications lancées à l'ouverture de session et comment elles s'ouvrent
+Exec=@EXEC@
+Icon=fr.antoine.Demarreur
+Terminal=false
+Categories=GTK;GNOME;Settings;Utility;
+Keywords=démarrage;autostart;session;réduit;notification;systray;
+StartupNotify=true

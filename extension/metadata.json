@@ -1,0 +1,7 @@
+{
+  "uuid": "demarreur@antoine.fr",
+  "name": "Démarreur",
+  "description": "Applique le mode de fenêtre (réduit, agrandi, plein écran) choisi dans l'application Démarreur, à l'ouverture de session.",
+  "shell-version": ["45", "46", "47", "48", "49", "50", "51", "52"],
+  "version": 1
+}
