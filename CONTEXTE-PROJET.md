@@ -22,7 +22,7 @@ Contraintes : écrite en **Rust**, intégration GNOME (GTK4 + libadwaita), Fedor
 | `src/extension.rs` | Installe l'extension, l'active (gsettings `org.gnome.shell enabled-extensions` + D-Bus), lit son état via `org.gnome.Shell.Extensions.GetExtensionInfo` |
 | `extension/extension.js`, `metadata.json` | Extension : écoute `window-created`, attend `first-frame`, identifie la fenêtre (wm_class, gtk_application_id, Shell.WindowTracker), applique minimize / maximize / make_fullscreen |
 | `src/maj.rs` | Mise à jour : dernière Release `vX.Y.Z` via l'API GitHub (`curl`) ; RPM via `pkexec dnf` si le programme est dans /usr, sinon archive compilée + `installer.sh --mise-a-jour`, repli sur compilation des sources ; vérification SHA256SUMS ; 2 tests |
-| `.github/workflows/fedora.yml`, `packaging/` | CI dans un conteneur `fedora:latest` : tests, clippy, archive + RPM ; Release automatique sur étiquette `vX.Y.Z` |
+| `.github/workflows/fedora.yml`, `packaging/` | CI dans un conteneur `fedora:latest` : tests, clippy, archive + RPM ; Release automatique quand la version de `Cargo.toml` arrive sur main sans étiquette (ou sur étiquette / Release manuelle) |
 | `installer.sh`, `desinstaller.sh` | Installation utilisateur sur Fedora (`~/.local/bin`, `~/.local/share/applications`, icône) |
 
 ## Données
