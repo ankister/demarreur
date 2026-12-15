@@ -1,6 +1,6 @@
 [package]
 name = "demarreur"
-version = "1.1.0"
+version = "0.2.1"
 edition = "2021"
 description = "Gère les applications lancées à l'ouverture de session GNOME (normal, agrandi, plein écran, réduit, zone de notification)"
 license = "MIT"

@@ -22,7 +22,7 @@ Contraintes : écrite en **Rust**, intégration GNOME (GTK4 + libadwaita), Fedor
 | `src/extension.rs` | Installe l'extension, l'active (gsettings `org.gnome.shell enabled-extensions` + D-Bus), lit son état via `org.gnome.Shell.Extensions.GetExtensionInfo` |
 | `extension/extension.js`, `metadata.json` | Extension : écoute `window-created`, attend `first-frame`, identifie la fenêtre (wm_class, gtk_application_id, Shell.WindowTracker), applique minimize / maximize / make_fullscreen |
 | `src/maj.rs` | Mise à jour : dernière Release `vX.Y.Z` via l'API GitHub (`curl`) ; RPM via `pkexec dnf` si le programme est dans /usr, sinon archive compilée + `installer.sh --mise-a-jour`, repli sur compilation des sources ; vérification SHA256SUMS ; 2 tests |
-| `.github/workflows/fedora.yml`, `packaging/` | CI dans un conteneur `fedora:latest` : tests, clippy, archive + RPM ; Release automatique sur étiquette `vX.Y.Z` |
+| `.github/workflows/fedora.yml`, `packaging/` | CI dans un conteneur `fedora:latest` : tests, clippy, archive + RPM ; Release automatique quand la version de `Cargo.toml` arrive sur main sans étiquette (ou sur étiquette / Release manuelle) |
 | `installer.sh`, `desinstaller.sh` | Installation utilisateur sur Fedora (`~/.local/bin`, `~/.local/share/applications`, icône) |
 
 ## Données
@@ -56,7 +56,7 @@ Contraintes : écrite en **Rust**, intégration GNOME (GTK4 + libadwaita), Fedor
   `curl` en sous-processus pour ne pas ajouter de dépendance HTTP/TLS.
 
 ## État
-- Version 1.1.0. Compile sans avertissement (`cargo clippy --all-targets`), 9 tests unitaires OK.
+- Version 0.2.1 (l'archive d'origine, notée 1.0.0 par erreur dans Cargo.toml, correspond à la 0.2 ; la 0.2.1 ajoute la mise à jour et la compilation Fedora sur GitHub). Compile sans avertissement (`cargo clippy --all-targets`), 9 tests unitaires OK.
 - Mise à jour testée de bout en bout sous Xvfb (fausse version 9.9.9, sources de la branche) :
   bandeau, confirmation, compilation, installation, redémarrage.
 - Testé sous Ubuntu 24.04 (GTK 4.14, libadwaita 1.5) avec affichage virtuel : ajout, recherche,

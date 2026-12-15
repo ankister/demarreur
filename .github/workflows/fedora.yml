@@ -1,6 +1,9 @@
 # Compile Démarreur pour Fedora.
 # - À chaque push sur main et chaque pull request : tests, clippy, paquets (téléchargeables
 #   dans l'onglet Actions, rubrique « Artifacts »).
+# - Publication automatique : quand main arrive avec une version de Cargo.toml qui n'a pas
+#   encore d'étiquette (par exemple après la fusion d'une PR qui passe à 0.2.2), l'étiquette
+#   vX.Y.Z et la Release sont créées avec les fichiers ci-dessous.
 # - À chaque étiquette vX.Y.Z poussée, ou Release publiée depuis github.com (bouton
 #   « Draft a new release ») : idem, puis les fichiers sont joints à la Release (créée si besoin) :
 #   binaire (.tar.gz), paquet RPM, SHA256SUMS. L'application se met à jour à partir de ces fichiers.
@@ -17,6 +20,11 @@ on:
 
 permissions:
   contents: write
+
+# Deux pushes rapprochés sur main ne publient pas deux fois la même version.
+concurrency:
+  group: fedora-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   fedora:
@@ -69,21 +77,32 @@ jobs:
           path: dist/*
 
       - name: Release GitHub
-        if: github.ref_type == 'tag'
+        if: github.ref_type == 'tag' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
         env:
           GH_TOKEN: ${{ github.token }}
           EVENEMENT: ${{ github.event_name }}
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          TAG="$GITHUB_REF_NAME"
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            TAG="$GITHUB_REF_NAME"
+          else
+            # Push sur main : publie seulement si cette version n'a pas encore d'étiquette.
+            TAG="v${{ steps.version.outputs.version }}"
+            if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" >/dev/null 2>&1; then
+              echo "L'étiquette $TAG existe déjà : pas de nouvelle publication."
+              exit 0
+            fi
+          fi
           if [[ "$EVENEMENT" == "release" ]]; then
             gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
           elif gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             # Release créée depuis github.com : son propre lancement y joint les fichiers.
             echo "La Release $TAG existe déjà, rien à faire ici."
           else
+            # --target : crée l'étiquette sur ce commit si elle n'existe pas.
             gh release create "$TAG" dist/* \
               --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" \
               --title "Démarreur ${{ steps.version.outputs.version }}" \
               --generate-notes
           fi
