@@ -1,6 +1,7 @@
 mod config;
 mod extension;
 mod lanceur;
+mod maj;
 mod ui;
 
 fn main() -> gtk::glib::ExitCode {

@@ -2,9 +2,10 @@
 
 use crate::config::{nettoyer_exec, option_notification_connue, Chemins, Config, Entree, Mode};
 use crate::extension::{self, Etat};
+use crate::maj::{self, Publication};
 use adw::prelude::*;
 use gtk::{gio, glib};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
 
@@ -19,6 +20,10 @@ struct Interieur {
     pile: gtk::Stack,
     banniere: adw::Banner,
     toasts: adw::ToastOverlay,
+    /// Bandeau « nouvelle version disponible » et état de la mise à jour.
+    banniere_maj: adw::Banner,
+    maj_disponible: RefCell<Option<Publication>>,
+    maj_en_cours: Cell<bool>,
 }
 type Appli = Rc<Interieur>;
 
@@ -52,7 +57,19 @@ fn construire(app: &adw::Application) {
         .build();
     entete.pack_start(&bouton_ajout);
 
+    let menu = gio::Menu::new();
+    menu.append(Some("Rechercher les mises à jour"), Some("app.mises-a-jour"));
+    menu.append(Some("À propos de Démarreur"), Some("app.a-propos"));
+    let bouton_menu = gtk::MenuButton::builder()
+        .icon_name("open-menu-symbolic")
+        .tooltip_text("Menu principal")
+        .menu_model(&menu)
+        .primary(true)
+        .build();
+    entete.pack_end(&bouton_menu);
+
     let banniere = adw::Banner::new("");
+    let banniere_maj = adw::Banner::new("");
 
     let liste = gtk::ListBox::builder()
         .selection_mode(gtk::SelectionMode::None)
@@ -97,6 +114,7 @@ fn construire(app: &adw::Application) {
     pile.add_named(&defilement, Some("liste"));
 
     let contenu = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    contenu.append(&banniere_maj);
     contenu.append(&banniere);
     contenu.append(&pile);
 
@@ -117,6 +135,9 @@ fn construire(app: &adw::Application) {
         pile,
         banniere: banniere.clone(),
         toasts,
+        banniere_maj: banniere_maj.clone(),
+        maj_disponible: RefCell::new(None),
+        maj_en_cours: Cell::new(false),
     });
 
     for b in [&bouton_ajout, &bouton_vide] {
@@ -127,11 +148,29 @@ fn construire(app: &adw::Application) {
         let a = appli.clone();
         banniere.connect_button_clicked(move |_| action_banniere(&a));
     }
+    {
+        let a = appli.clone();
+        banniere_maj.connect_button_clicked(move |_| confirmer_maj(&a));
+    }
+    {
+        let a = appli.clone();
+        let action = gio::SimpleAction::new("mises-a-jour", None);
+        action.connect_activate(move |_, _| verifier_maj(&a, true));
+        app.add_action(&action);
+    }
+    {
+        let a = appli.clone();
+        let action = gio::SimpleAction::new("a-propos", None);
+        action.connect_activate(move |_, _| a_propos(&a));
+        app.add_action(&action);
+    }
 
     // Régénère les fichiers au démarrage (utile si le programme a été déplacé ou mis à jour).
     enregistrer(&appli);
     rafraichir_liste(&appli);
     fenetre.present();
+    // Vérification discrète à chaque ouverture : rien ne s'affiche sans nouvelle version.
+    verifier_maj(&appli, false);
 }
 
 // ------------------------------------------------------------------ données ---
@@ -374,6 +413,142 @@ fn confirmer_retrait(appli: &Appli, id: &str) {
             a.config.borrow_mut().entrees.retain(|e| e.id != id);
             enregistrer(&a);
             rafraichir_liste(&a);
+        }
+    });
+    dialogue.present(Some(&appli.fenetre));
+}
+
+// ------------------------------------------------------------------ mise à jour ---
+
+fn a_propos(appli: &Appli) {
+    let dialogue = adw::AboutDialog::builder()
+        .application_name("Démarreur")
+        .application_icon(APP_ID)
+        .version(maj::VERSION)
+        .developer_name("Antoine")
+        .license_type(gtk::License::MitX11)
+        .website(format!("https://github.com/{}", maj::DEPOT))
+        .issue_url(format!("https://github.com/{}/issues", maj::DEPOT))
+        .build();
+    dialogue.present(Some(&appli.fenetre));
+}
+
+/// Cherche une nouvelle version sur GitHub. `manuel` : demandé depuis le menu, donc
+/// on dit aussi quand il n'y a rien de neuf ou que GitHub ne répond pas.
+fn verifier_maj(appli: &Appli, manuel: bool) {
+    if appli.maj_en_cours.get() {
+        return;
+    }
+    if manuel {
+        notifier(appli, "Recherche de mises à jour…");
+    }
+    let a = appli.clone();
+    glib::spawn_future_local(async move {
+        let resultat = gio::spawn_blocking(maj::verifier)
+            .await
+            .unwrap_or_else(|_| Err("erreur interne".into()));
+        match resultat {
+            Ok(Some(p)) => {
+                a.banniere_maj
+                    .set_title(&format!("La version {} de Démarreur est disponible.", p.texte()));
+                a.banniere_maj.set_button_label(Some("Mettre à jour"));
+                a.banniere_maj.set_revealed(true);
+                *a.maj_disponible.borrow_mut() = Some(p);
+            }
+            Ok(None) if manuel => {
+                notifier(&a, &format!("Démarreur est à jour (version {}).", maj::VERSION))
+            }
+            Err(e) if manuel => notifier(&a, &format!("Recherche impossible : {e}")),
+            _ => {}
+        }
+    });
+}
+
+fn confirmer_maj(appli: &Appli) {
+    let Some(p) = appli.maj_disponible.borrow().clone() else { return };
+    let dialogue = adw::AlertDialog::new(
+        Some(&format!("Mettre à jour vers la version {} ?", p.texte())),
+        Some(&format!(
+            "Les sources seront téléchargées depuis github.com/{} puis compilées sur cet ordinateur : \
+             cela peut prendre plusieurs minutes. Ta liste d'applications est conservée.",
+            maj::DEPOT
+        )),
+    );
+    dialogue.add_responses(&[("annuler", "Annuler"), ("maj", "Mettre à jour")]);
+    dialogue.set_response_appearance("maj", adw::ResponseAppearance::Suggested);
+    dialogue.set_default_response(Some("maj"));
+    dialogue.set_close_response("annuler");
+    let a = appli.clone();
+    dialogue.connect_response(None, move |_, rep| {
+        if rep == "maj" {
+            lancer_maj(&a, p.clone());
+        }
+    });
+    dialogue.present(Some(&appli.fenetre));
+}
+
+fn etape_maj(appli: &Appli, texte: &str) {
+    appli.banniere_maj.set_title(texte);
+    appli.banniere_maj.set_button_label(None);
+    appli.banniere_maj.set_revealed(true);
+}
+
+fn lancer_maj(appli: &Appli, p: Publication) {
+    if appli.maj_en_cours.replace(true) {
+        return;
+    }
+    let a = appli.clone();
+    glib::spawn_future_local(async move {
+        etape_maj(&a, &format!("Téléchargement de la version {}…", p.texte()));
+        let telecharge = {
+            let p = p.clone();
+            gio::spawn_blocking(move || maj::verifier_outils().and_then(|()| maj::telecharger(&p)))
+                .await
+                .unwrap_or_else(|_| Err("erreur interne".into()))
+        };
+        let resultat = match telecharge {
+            Ok(sources) => {
+                etape_maj(&a, "Compilation en cours, cela peut prendre plusieurs minutes…");
+                gio::spawn_blocking(move || maj::compiler_et_installer(&sources))
+                    .await
+                    .unwrap_or_else(|_| Err("erreur interne".into()))
+            }
+            Err(e) => Err(e),
+        };
+        a.maj_en_cours.set(false);
+        match resultat {
+            Ok(()) => fin_maj(&a, &p),
+            Err(e) => {
+                a.banniere_maj.set_title(&format!("Mise à jour impossible : {e}"));
+                a.banniere_maj.set_button_label(Some("Réessayer"));
+            }
+        }
+    });
+}
+
+fn fin_maj(appli: &Appli, p: &Publication) {
+    appli.banniere_maj.set_revealed(false);
+    *appli.maj_disponible.borrow_mut() = None;
+    let dialogue = adw::AlertDialog::new(
+        Some(&format!("Version {} installée", p.texte())),
+        Some("Redémarre Démarreur pour utiliser la nouvelle version. Si l'extension GNOME a changé, l'application te proposera de la mettre à jour."),
+    );
+    dialogue.add_responses(&[("plus-tard", "Plus tard"), ("redemarrer", "Redémarrer")]);
+    dialogue.set_response_appearance("redemarrer", adw::ResponseAppearance::Suggested);
+    dialogue.set_default_response(Some("redemarrer"));
+    dialogue.set_close_response("plus-tard");
+    let a = appli.clone();
+    dialogue.connect_response(None, move |_, rep| {
+        if rep != "redemarrer" {
+            return;
+        }
+        match maj::relancer() {
+            Ok(()) => {
+                if let Some(app) = a.fenetre.application() {
+                    app.quit();
+                }
+            }
+            Err(e) => notifier(&a, &format!("Redémarrage impossible : {e}")),
         }
     });
     dialogue.present(Some(&appli.fenetre));
