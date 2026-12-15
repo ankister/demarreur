@@ -21,6 +21,8 @@ Contraintes : écrite en **Rust**, intégration GNOME (GTK4 + libadwaita), Fedor
 | `src/ui.rs` | Interface : liste (`ExpanderRow` par application), dialogue d'ajout avec recherche, bandeau d'état de l'extension, confirmation de retrait, toasts |
 | `src/extension.rs` | Installe l'extension, l'active (gsettings `org.gnome.shell enabled-extensions` + D-Bus), lit son état via `org.gnome.Shell.Extensions.GetExtensionInfo` |
 | `extension/extension.js`, `metadata.json` | Extension : écoute `window-created`, attend `first-frame`, identifie la fenêtre (wm_class, gtk_application_id, Shell.WindowTracker), applique minimize / maximize / make_fullscreen |
+| `src/maj.rs` | Mise à jour : dernière Release `vX.Y.Z` via l'API GitHub (`curl`) ; RPM via `pkexec dnf` si le programme est dans /usr, sinon archive compilée + `installer.sh --mise-a-jour`, repli sur compilation des sources ; vérification SHA256SUMS ; 2 tests |
+| `.github/workflows/fedora.yml`, `packaging/` | CI dans un conteneur `fedora:latest` : tests, clippy, archive + RPM ; Release automatique sur étiquette `vX.Y.Z` |
 | `installer.sh`, `desinstaller.sh` | Installation utilisateur sur Fedora (`~/.local/bin`, `~/.local/share/applications`, icône) |
 
 ## Données
@@ -48,8 +50,15 @@ Contraintes : écrite en **Rust**, intégration GNOME (GTK4 + libadwaita), Fedor
   `--file-forwarding`, et `--` final (sinon l'option systray serait ignorée).
 - Le programme réécrit les lanceurs d'autostart à chaque ouverture (utile si le binaire est déplacé).
 
+- **Mise à jour depuis les Releases GitHub**, compilées pour Fedora par GitHub Actions
+  (`fedora:latest`). Le binaire dépend de la glibc de ce Fedora : l'app essaie
+  `demarreur --version` avant d'installer et compile les sources si ça échoue.
+  `curl` en sous-processus pour ne pas ajouter de dépendance HTTP/TLS.
+
 ## État
-- Compile sans avertissement (`cargo clippy --all-targets`), 7 tests unitaires OK.
+- Version 1.1.0. Compile sans avertissement (`cargo clippy --all-targets`), 9 tests unitaires OK.
+- Mise à jour testée de bout en bout sous Xvfb (fausse version 9.9.9, sources de la branche) :
+  bandeau, confirmation, compilation, installation, redémarrage.
 - Testé sous Ubuntu 24.04 (GTK 4.14, libadwaita 1.5) avec affichage virtuel : ajout, recherche,
   changement de mode, bandeau d'extension, installation de l'extension, retrait.
 - Extension testée avec des fenêtres simulées (Node.js), **pas encore dans un vrai GNOME Shell**.
