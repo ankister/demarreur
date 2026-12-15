@@ -56,7 +56,7 @@ Contraintes : écrite en **Rust**, intégration GNOME (GTK4 + libadwaita), Fedor
   `curl` en sous-processus pour ne pas ajouter de dépendance HTTP/TLS.
 
 ## État
-- Version 1.1.0. Compile sans avertissement (`cargo clippy --all-targets`), 9 tests unitaires OK.
+- Version 0.3.0 (l'archive d'origine, notée 1.0.0 par erreur dans Cargo.toml, correspond à la 0.2 ; la 0.3.0 ajoute la mise à jour et la compilation Fedora sur GitHub). Compile sans avertissement (`cargo clippy --all-targets`), 9 tests unitaires OK.
 - Mise à jour testée de bout en bout sous Xvfb (fausse version 9.9.9, sources de la branche) :
   bandeau, confirmation, compilation, installation, redémarrage.
 - Testé sous Ubuntu 24.04 (GTK 4.14, libadwaita 1.5) avec affichage virtuel : ajout, recherche,

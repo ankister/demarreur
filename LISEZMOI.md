@@ -55,12 +55,12 @@ depuis le menu (☰ › Rechercher les mises à jour).
 
 ### Publier une nouvelle version
 
-1. Changer `version` dans `Cargo.toml` (par exemple `1.2.0`) et lancer `cargo build`
+1. Changer `version` dans `Cargo.toml` (par exemple `0.4.0`) et lancer `cargo build`
    pour mettre `Cargo.lock` à jour, puis committer sur `main`.
 2. Publier la version, au choix :
-   - sur github.com : **Releases › Draft a new release**, étiquette `v1.2.0` (nouvelle,
+   - sur github.com : **Releases › Draft a new release**, étiquette `v0.4.0` (nouvelle,
      sur `main`), puis **Publish release** ;
-   - ou en ligne de commande : `git tag v1.2.0 && git push origin v1.2.0`.
+   - ou en ligne de commande : `git tag v0.4.0 && git push origin v0.4.0`.
 3. Le workflow « Fedora » (onglet Actions) teste, compile, puis joint à la Release
    l'archive, le RPM et `SHA256SUMS`. Il refuse une étiquette qui ne correspond pas à
    `Cargo.toml`.
