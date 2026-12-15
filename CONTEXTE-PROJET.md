@@ -21,7 +21,8 @@ Contraintes : écrite en **Rust**, intégration GNOME (GTK4 + libadwaita), Fedor
 | `src/ui.rs` | Interface : liste (`ExpanderRow` par application), dialogue d'ajout avec recherche, bandeau d'état de l'extension, confirmation de retrait, toasts |
 | `src/extension.rs` | Installe l'extension, l'active (gsettings `org.gnome.shell enabled-extensions` + D-Bus), lit son état via `org.gnome.Shell.Extensions.GetExtensionInfo` |
 | `extension/extension.js`, `metadata.json` | Extension : écoute `window-created`, attend `first-frame`, identifie la fenêtre (wm_class, gtk_application_id, Shell.WindowTracker), applique minimize / maximize / make_fullscreen |
-| `src/maj.rs` | Mise à jour : dernière étiquette `vX.Y.Z` via l'API GitHub (`curl`), téléchargement de l'archive, compilation et installation par `installer.sh --mise-a-jour` ; 2 tests |
+| `src/maj.rs` | Mise à jour : dernière Release `vX.Y.Z` via l'API GitHub (`curl`) ; RPM via `pkexec dnf` si le programme est dans /usr, sinon archive compilée + `installer.sh --mise-a-jour`, repli sur compilation des sources ; vérification SHA256SUMS ; 2 tests |
+| `.github/workflows/fedora.yml`, `packaging/` | CI dans un conteneur `fedora:latest` : tests, clippy, archive + RPM ; Release automatique sur étiquette `vX.Y.Z` |
 | `installer.sh`, `desinstaller.sh` | Installation utilisateur sur Fedora (`~/.local/bin`, `~/.local/share/applications`, icône) |
 
 ## Données
@@ -49,12 +50,10 @@ Contraintes : écrite en **Rust**, intégration GNOME (GTK4 + libadwaita), Fedor
   `--file-forwarding`, et `--` final (sinon l'option systray serait ignorée).
 - Le programme réécrit les lanceurs d'autostart à chaque ouverture (utile si le binaire est déplacé).
 
-- **Mise à jour depuis GitHub par compilation des sources** (pas de binaire publié) : le
-  programme est installé par compilation, donc l'ordinateur a déjà tout le nécessaire, et
-  aucun binaire n'a à être construit pour Fedora. Version publiée = étiquette `vX.Y.Z` sur
-  `ankister/demarreur` (dépôt public, API sans authentification). `curl` en sous-processus
-  pour ne pas ajouter de dépendance HTTP/TLS. L'installation est déléguée au `installer.sh`
-  de la nouvelle version, qui doit accepter `--mise-a-jour` (sinon refus explicite).
+- **Mise à jour depuis les Releases GitHub**, compilées pour Fedora par GitHub Actions
+  (`fedora:latest`). Le binaire dépend de la glibc de ce Fedora : l'app essaie
+  `demarreur --version` avant d'installer et compile les sources si ça échoue.
+  `curl` en sous-processus pour ne pas ajouter de dépendance HTTP/TLS.
 
 ## État
 - Version 1.1.0. Compile sans avertissement (`cargo clippy --all-targets`), 9 tests unitaires OK.

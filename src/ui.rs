@@ -468,11 +468,19 @@ fn confirmer_maj(appli: &Appli) {
     let Some(p) = appli.maj_disponible.borrow().clone() else { return };
     let dialogue = adw::AlertDialog::new(
         Some(&format!("Mettre à jour vers la version {} ?", p.texte())),
-        Some(&format!(
-            "Les sources seront téléchargées depuis github.com/{} puis compilées sur cet ordinateur : \
-             cela peut prendre plusieurs minutes. Ta liste d'applications est conservée.",
-            maj::DEPOT
-        )),
+        Some(&match maj::installation() {
+            maj::Installation::Systeme => format!(
+                "Le paquet RPM sera téléchargé depuis github.com/{} puis installé : ton mot de passe \
+                 sera demandé. Ta liste d'applications est conservée.",
+                maj::DEPOT
+            ),
+            maj::Installation::Utilisateur => format!(
+                "Le programme, compilé pour Fedora, sera téléchargé depuis github.com/{}. S'il ne \
+                 fonctionne pas sur ce système, il sera compilé ici (plusieurs minutes). \
+                 Ta liste d'applications est conservée.",
+                maj::DEPOT
+            ),
+        }),
     );
     dialogue.add_responses(&[("annuler", "Annuler"), ("maj", "Mettre à jour")]);
     dialogue.set_response_appearance("maj", adw::ResponseAppearance::Suggested);
@@ -499,21 +507,12 @@ fn lancer_maj(appli: &Appli, p: Publication) {
     }
     let a = appli.clone();
     glib::spawn_future_local(async move {
-        etape_maj(&a, &format!("Téléchargement de la version {}…", p.texte()));
-        let telecharge = {
+        etape_maj(&a, &format!("Installation de la version {}…", p.texte()));
+        let resultat = {
             let p = p.clone();
-            gio::spawn_blocking(move || maj::verifier_outils().and_then(|()| maj::telecharger(&p)))
+            gio::spawn_blocking(move || maj::installer(&p))
                 .await
                 .unwrap_or_else(|_| Err("erreur interne".into()))
-        };
-        let resultat = match telecharge {
-            Ok(sources) => {
-                etape_maj(&a, "Compilation en cours, cela peut prendre plusieurs minutes…");
-                gio::spawn_blocking(move || maj::compiler_et_installer(&sources))
-                    .await
-                    .unwrap_or_else(|_| Err("erreur interne".into()))
-            }
-            Err(e) => Err(e),
         };
         a.maj_en_cours.set(false);
         match resultat {

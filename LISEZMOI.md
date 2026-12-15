@@ -24,17 +24,33 @@ Pour les modes Réduit, Agrandi ou Plein écran : cliquer sur **Installer** dans
 puis fermer la session et se reconnecter une fois (GNOME ne charge les nouvelles extensions
 qu'à l'ouverture de session sous Wayland).
 
+## Installation depuis GitHub (sans compiler)
+
+Chaque version est compilée pour Fedora par GitHub Actions et publiée dans les
+[Releases](https://github.com/ankister/demarreur/releases) :
+
+- **Paquet RPM** (pour tout le système) :
+  `sudo dnf install ./demarreur-X.Y.Z-1.fcNN.x86_64.rpm`
+- **Archive** `demarreur-X.Y.Z-fedora-x86_64.tar.gz` (pour l'utilisateur, dans `~/.local`) :
+  `tar xzf demarreur-*-fedora-x86_64.tar.gz && cd demarreur-*/ && ./installer.sh`
+  (le programme est déjà compilé : seules GTK4 et libadwaita sont installées).
+
+Le programme est compilé sur la dernière version de Fedora : il peut refuser de démarrer sur
+une version plus ancienne. Dans ce cas, installer depuis les sources (ci-dessus).
+
 ## Mises à jour
 
-À chaque ouverture, Démarreur regarde sur GitHub (dépôt `ankister/demarreur`) s'il existe une
-étiquette de version plus récente que la sienne (`vX.Y.Z`). Si oui, un bandeau propose
-**Mettre à jour** : les sources de cette version sont téléchargées, compilées sur l'ordinateur
-(il faut donc `cargo` et les paquets de développement installés par `installer.sh`) puis
-installées dans `~/.local/bin`. Il suffit ensuite de redémarrer l'application.
-La recherche peut aussi être lancée à la main depuis le menu (☰ › Rechercher les mises à jour).
+À chaque ouverture, Démarreur regarde s'il existe une Release plus récente que sa version.
+Si oui, un bandeau propose **Mettre à jour**. La recherche peut aussi être lancée à la main
+depuis le menu (☰ › Rechercher les mises à jour).
 
+- Installé par le **RPM** : le nouveau RPM est téléchargé et installé (`pkexec dnf`, le mot
+  de passe administrateur est demandé).
+- Installé par **installer.sh** : le programme compilé est téléchargé et installé dans
+  `~/.local/bin`. S'il ne démarre pas sur ce système, les sources de la version sont
+  compilées sur l'ordinateur (il faut alors `cargo` et les paquets de développement).
+- Les fichiers téléchargés sont vérifiés avec `SHA256SUMS`.
 - Dossier de travail et journal : `~/.cache/demarreur/mise-a-jour/` (`journal.txt` en cas d'échec).
-- La compilation y est gardée : les mises à jour suivantes sont plus rapides.
 - Sans réseau ou si GitHub ne répond pas, rien ne s'affiche (sauf recherche manuelle).
 
 ### Publier une nouvelle version
@@ -45,10 +61,9 @@ La recherche peut aussi être lancée à la main depuis le menu (☰ › Recherc
    ```bash
    git tag v1.2.0 && git push origin v1.2.0
    ```
-   (ou créer une « Release » `v1.2.0` sur GitHub, qui crée l'étiquette).
-
-L'étiquette doit être exactement de la forme `vX.Y.Z` (les pré-versions comme `v1.2.0-rc1`
-sont ignorées) et plus grande que la version du programme installé.
+3. Le workflow « Fedora » (onglet Actions) teste, compile, puis crée la Release avec
+   l'archive, le RPM et `SHA256SUMS`. Il refuse une étiquette qui ne correspond pas à
+   `Cargo.toml`.
 
 ## Désinstallation
 
