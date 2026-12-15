@@ -57,11 +57,11 @@ depuis le menu (☰ › Rechercher les mises à jour).
 
 1. Changer `version` dans `Cargo.toml` (par exemple `1.2.0`) et lancer `cargo build`
    pour mettre `Cargo.lock` à jour, puis committer sur `main`.
-2. Créer l'étiquette correspondante et la pousser :
-   ```bash
-   git tag v1.2.0 && git push origin v1.2.0
-   ```
-3. Le workflow « Fedora » (onglet Actions) teste, compile, puis crée la Release avec
+2. Publier la version, au choix :
+   - sur github.com : **Releases › Draft a new release**, étiquette `v1.2.0` (nouvelle,
+     sur `main`), puis **Publish release** ;
+   - ou en ligne de commande : `git tag v1.2.0 && git push origin v1.2.0`.
+3. Le workflow « Fedora » (onglet Actions) teste, compile, puis joint à la Release
    l'archive, le RPM et `SHA256SUMS`. Il refuse une étiquette qui ne correspond pas à
    `Cargo.toml`.
 

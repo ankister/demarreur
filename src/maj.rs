@@ -94,7 +94,7 @@ fn nom_sur(nom: &str) -> bool {
 }
 
 /// Plus haute version parmi les Releases renvoyées par l'API GitHub (`/repos/…/releases`).
-/// Les brouillons et pré-versions sont ignorés ; seuls les fichiers téléchargeables depuis
+/// Les brouillons, pré-versions et Releases sans `SHA256SUMS` sont ignorés ; seuls les fichiers téléchargeables depuis
 /// ce dépôt, pour cette étiquette, sont gardés.
 pub fn plus_recente(json: &str) -> Result<Option<Publication>, String> {
     let valeur: serde_json::Value =
@@ -120,6 +120,8 @@ pub fn plus_recente(json: &str) -> Result<Option<Publication>, String> {
                 .collect();
             Some(Publication { etiquette: etiquette.to_string(), version, fichiers })
         })
+        // Fichiers pas encore joints (compilation en cours sur GitHub) : on attend.
+        .filter(|p| p.sommes().is_some())
         .max_by_key(|p| p.version))
 }
 
@@ -372,7 +374,8 @@ mod tests {
     #[test]
     fn choisit_la_plus_haute_release() {
         let json = format!(
-            "[{},{},{},{}]",
+            "[{},{},{},{},{}]",
+            r#"{"tag_name":"v5.0.0","assets":[]}"#,
             release("v1.10.0", ""),
             release("v1.9.9", ""),
             release("v2.0.0", r#""draft":true,"#),
